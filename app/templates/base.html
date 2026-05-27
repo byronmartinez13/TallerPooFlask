@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}PyLearn — Python Orientado a Objetos{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      /* dark base */
+      --bg:        #0f0f1a;
+      --bg2:       #131324;
+      --surface:   #1a1a2e;
+      --surface2:  #1f1f38;
+      --border:    rgba(255,255,255,.09);
+      --text:      #e8e8f0;
+      --muted:     rgba(232,232,240,.45);
+      --accent:    #3d7a5f;
+      --accent-lt: rgba(61,122,95,.2);
+
+      /* brand colors — softer on dark */
+      --teal:   #4ecba0; --teal-lt:   rgba(78,203,160,.12);
+      --blue:   #5b8fd4; --blue-lt:   rgba(91,143,212,.12);
+      --purple: #9b82d4; --purple-lt: rgba(155,130,212,.12);
+      --orange: #e07d42; --orange-lt: rgba(224,125,66,.12);
+      --green:  #5db876; --green-lt:  rgba(93,184,118,.12);
+      --red:    #e05555; --red-lt:    rgba(224,85,85,.12);
+      --cyan:   #3ab5d4; --cyan-lt:   rgba(58,181,212,.12);
+      --indigo: #6b7ed4; --indigo-lt: rgba(107,126,212,.12);
+      --lime:   #7eb83a; --lime-lt:   rgba(126,184,58,.12);
+      --pink:   #c970a0; --pink-lt:   rgba(201,112,160,.12);
+      --amber:  #d4a035; --amber-lt:  rgba(212,160,53,.12);
+      --violet: #9b72d4; --violet-lt: rgba(155,114,212,.12);
+      --rose:   #d4607a; --rose-lt:   rgba(212,96,122,.12);
+      --fuchsia:#c060d4; --fuchsia-lt:rgba(192,96,212,.12);
+      --sky:    #40a8d4; --sky-lt:    rgba(64,168,212,.12);
+      --emerald:#40c48a; --emerald-lt:rgba(64,196,138,.12);
+      --stone:  #a09880; --stone-lt:  rgba(160,152,128,.12);
+
+      --radius: 12px;
+      --radius-lg: 18px;
+      --shadow: 0 2px 8px rgba(0,0,0,.25);
+      --shadow-md: 0 4px 20px rgba(0,0,0,.4);
+      --shadow-xl: 0 8px 50px rgba(0,0,0,.6);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    /* ── NAVBAR ─────────────────────────────────────────────────────── */
+    .navbar {
+      background: rgba(15,15,26,.85);
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      padding: 0 32px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      backdrop-filter: blur(14px);
+    }
+    .navbar-brand {
+      font-weight: 800;
+      font-size: .95rem;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .navbar-right { display: flex; align-items: center; gap: 4px; }
+    .navbar-links { display: flex; gap: 2px; }
+    .navbar-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .875rem;
+      padding: 6px 14px;
+      border-radius: 8px;
+      transition: background .15s, color .15s;
+    }
+    .navbar-links a:hover { background: rgba(255,255,255,.07); color: var(--text); }
+
+    .about-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: .82rem;
+      font-weight: 500;
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.05);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .15s;
+      margin-left: 8px;
+    }
+    .about-btn:hover { background: rgba(255,255,255,.1); color: var(--text); border-color: rgba(255,255,255,.2); }
+    .dot-grp { display: flex; gap: 3px; }
+    .dot-grp span { width: 5px; height: 5px; border-radius: 50%; background: #4ecba0; opacity: .7; }
+
+    /* ── MAIN ────────────────────────────────────────────────────────── */
+    .main { max-width: 1140px; margin: 0 auto; padding: 48px 28px 100px; }
+
+    /* ── TYPOGRAPHY ──────────────────────────────────────────────────── */
+    h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -.5px; line-height: 1.2; }
+    h2 { font-size: 1.4rem; font-weight: 700; }
+    h3 { font-size: 1.1rem; font-weight: 600; }
+
+    /* ── BUTTONS ─────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 18px; border-radius: 9px;
+      font-size: .875rem; font-weight: 500;
+      text-decoration: none; cursor: pointer; border: none;
+      transition: all .15s ease;
+    }
+    .btn-dark  { background: rgba(255,255,255,.1); color: var(--text); border: 1px solid rgba(255,255,255,.12); }
+    .btn-dark:hover  { background: rgba(255,255,255,.15); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid rgba(255,255,255,.1); }
+    .btn-ghost:hover { background: rgba(255,255,255,.06); color: var(--text); }
+
+    /* ── BADGES ──────────────────────────────────────────────────────── */
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+    .badge-Básico     { background: rgba(78,203,160,.15); color: #4ecba0; }
+    .badge-Intermedio { background: rgba(212,160,53,.15);  color: #d4a035; }
+    .badge-Avanzado   { background: rgba(224,85,85,.15);   color: #e07878; }
+
+    /* ── CODE ────────────────────────────────────────────────────────── */
+    pre, code { font-family: 'JetBrains Mono', monospace; font-size: .82rem; }
+    pre {
+      background: #0d0d1a;
+      color: #d4d4d4;
+      padding: 20px 24px;
+      border-radius: var(--radius);
+      overflow-x: auto;
+      line-height: 1.7;
+      border: 1px solid rgba(255,255,255,.07);
+    }
+    .output-box {
+      background: #060610;
+      color: #79c0ff;
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .82rem;
+      white-space: pre-wrap;
+      border-left: 3px solid var(--accent);
+      margin-top: 12px;
+    }
+
+    /* ── CARD ────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+
+    /* ── COLOR HELPERS ───────────────────────────────────────────────── */
+    {% for c in ['teal','blue','purple','orange','green','red','cyan','indigo','lime','pink','amber','violet','rose','fuchsia','sky','emerald','stone'] %}
+    .color-{{ c }} { color: var(--{{ c }}); }
+    .bg-{{ c }}-lt { background: var(--{{ c }}-lt); }
+    {% endfor %}
+
+    /* ── BREADCRUMB ──────────────────────────────────────────────────── */
+    .breadcrumb {
+      display: flex; align-items: center; gap: 8px;
+      font-size: .82rem; color: var(--muted);
+      margin-bottom: 32px;
+    }
+    .breadcrumb a { color: var(--muted); text-decoration: none; transition: color .15s; }
+    .breadcrumb a:hover { color: var(--text); }
+    .breadcrumb .sep { color: rgba(255,255,255,.15); }
+
+    /* ══════════════════════════════════════════════════════════════════
+       ABOUT US MODAL
+    ══════════════════════════════════════════════════════════════════ */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.7);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      opacity: 0; pointer-events: none;
+      transition: opacity .25s ease;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal-box {
+      background: #1a1a2e;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 22px;
+      width: 100%; max-width: 680px;
+      max-height: 88vh; overflow-y: auto;
+      box-shadow: var(--shadow-xl);
+      transform: translateY(24px) scale(.96);
+      transition: transform .28s cubic-bezier(.34,1.4,.64,1);
+    }
+    .modal-overlay.open .modal-box { transform: translateY(0) scale(1); }
+
+    .modal-header {
+      padding: 28px 32px 20px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    }
+    .modal-header-left .eyebrow {
+      font-size: .72rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: #4ecba0; margin-bottom: 6px;
+    }
+    .modal-header-left h2 { font-size: 1.5rem; color: var(--text); }
+    .modal-header-left p  { font-size: .875rem; color: var(--muted); margin-top: 4px; }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.05);
+      cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted); flex-shrink: 0; transition: all .15s;
+    }
+    .modal-close:hover { background: rgba(255,255,255,.12); color: var(--text); }
+
+    .modal-body { padding: 28px 32px 32px; }
+
+    .team-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px; margin-bottom: 28px;
+    }
+    .team-card {
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 14px; padding: 16px; text-align: center;
+      transition: background .2s;
+    }
+    .team-card:hover { background: rgba(255,255,255,.07); }
+    .team-avatar {
+      width: 48px; height: 48px; border-radius: 50%;
+      margin: 0 auto 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1rem; color: #fff;
+    }
+    .team-name  { font-size: .82rem; font-weight: 600; line-height: 1.35; color: var(--text); }
+    .team-meta  { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+
+    .modal-section { margin-bottom: 22px; }
+    .modal-section-title {
+      font-size: .72rem; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
+    }
+    .ai-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 16px;
+      background: linear-gradient(135deg, rgba(107,91,158,.2), rgba(59,110,165,.2));
+      border: 1px solid rgba(155,130,212,.3);
+      border-radius: 10px; font-size: .875rem; font-weight: 600; color: #b8a0f0;
+    }
+    .github-card {
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px 20px; background: #0d1117;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 12px; text-decoration: none;
+      transition: background .15s;
+    }
+    .github-card:hover { background: #161b22; }
+    .github-icon { width: 36px; height: 36px; flex-shrink: 0; }
+    .github-info .gh-label { font-size: .72rem; color: #6e7681; font-weight: 500; margin-bottom: 2px; }
+    .github-info .gh-repo  { font-size: .9rem; font-weight: 600; color: #e6edf3; }
+    .github-arrow { color: #6e7681; font-size: .9rem; }
+
+    /* ── FOOTER ──────────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid rgba(255,255,255,.07);
+      padding: 28px 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: .82rem;
+      background: rgba(15,15,26,.8);
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="/" class="navbar-brand">
+      <div class="logo-dot"></div>
+      PyLearn
+    </a>
+    <div class="navbar-right">
+      <div class="navbar-links">
+        <a href="/">Inicio</a>
+        <a href="/#bloques">Bloques</a>
+      </div>
+      <button class="about-btn" onclick="abrirAbout()">
+        <div class="dot-grp"><span></span><span></span><span></span></div>
+        Acerca de
+      </button>
+    </div>
+  </nav>
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    PyLearn — Aprende Python orientado a objetos de forma interactiva &nbsp;·&nbsp; 4to Semestre · 2024
+  </footer>
+
+  <!-- ABOUT MODAL -->
+  <div class="modal-overlay" id="aboutModal" onclick="cerrarSiOverlay(event)">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-header-left">
+          <div class="eyebrow">🎓 4to Semestre</div>
+          <h2>Acerca del proyecto</h2>
+          <p>Taller 1 — Programación Orientada a Objetos con Flask</p>
+        </div>
+        <button class="modal-close" onclick="cerrarAbout()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-section">
+          <div class="modal-section-title">🧑‍🏫 Profesor</div>
+          <div class="team-grig">
+            <div class="team-card">
+              <div class="team-avatar" style="background:linear-gradient(135deg,#820beb,#712691)">DV</div>
+              <div class="team-name">Vera Paredes Daniel</div>
+              <div class="team-meta">Profesor</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-section">
+          <div class="modal-section-title">👥 Equipo de desarrollo</div>
+          <div class="team-grid">
+            <div class="team-card">
+              <div class="team-avatar" style="background:linear-gradient(135deg,#6ae3ad,#2d6a50)">AZ</div>
+              <div class="team-name">Delgado Zambrano Alexy</div>
+              <div class="team-meta">4to semestre</div>
+            </div>
+            <div class="team-card">
+              <div class="team-avatar" style="background:linear-gradient(135deg,#e355eb,#a305ca)">BG</div>
+              <div class="team-name">Gines Moncada Brithany</div>
+              <div class="team-meta">4to semestre</div>
+            </div>
+            <div class="team-card">
+              <div class="team-avatar" style="background:linear-gradient(135deg,#a0527a,#f60983)">AL</div>
+              <div class="team-name">López Herrera Ashley</div>
+              <div class="team-meta">4to semestre</div>
+            </div>
+            <div class="team-card">
+              <div class="team-avatar" style="background:linear-gradient(135deg,#22b3f2,#022d34)">BM</div>
+              <div class="team-name">Martínez López Byron</div>
+              <div class="team-meta">4to semestre</div>
+            </div>
+            <div class="team-card">
+              <div class="team-avatar" style="background:linear-gradient(135deg,#6b5b9e,#9d82f6)">DM</div>
+              <div class="team-name">Moreira Intriago Diego</div>
+              <div class="team-meta">4to semestre</div>
+            </div>
+            <div class="team-card">
+              <div class="team-avatar" style="background:linear-gradient(135deg,#2e8098,#99d5e7)">AQ</div>
+              <div class="team-name">Quizhpi Landi Andy</div>
+              <div class="team-meta">4to semestre</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-section">
+          <div class="modal-section-title">🤖 Herramienta de IA utilizada</div>
+          <div class="ai-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#b8a0f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Claude — Anthropic
+          </div>
+        </div>
+        <div class="modal-section">
+          <div class="modal-section-title">📦 Repositorio del proyecto</div>
+          <a href="https://github.com/byronmartinez13/taller1POO" target="_blank" class="github-card">
+            <svg class="github-icon" viewBox="0 0 24 24" fill="#e6edf3">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+            </svg>
+            <div class="github-info">
+              <div class="gh-label">GitHub Repository</div>
+              <div class="gh-repo">byronmartinez13 / taller1POO</div>
+            </div>
+            <div class="github-arrow">↗</div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function abrirAbout()  { document.getElementById('aboutModal').classList.add('open'); document.body.style.overflow='hidden'; }
+    function cerrarAbout() { document.getElementById('aboutModal').classList.remove('open'); document.body.style.overflow=''; }
+    function cerrarSiOverlay(e) { if(e.target===document.getElementById('aboutModal')) cerrarAbout(); }
+    document.addEventListener('keydown', e => { if(e.key==='Escape') cerrarAbout(); });
+  </script>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

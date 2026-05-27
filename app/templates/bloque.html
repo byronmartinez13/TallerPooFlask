@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+{% block title %}{{ bloque.titulo }} — PyLearn{% endblock %}
+
+{% block extra_head %}
+<style>
+  {% set c = bloque.color %}
+
+  /* ── HERO ──────────────────────────────────────────────────── */
+  .bloque-hero {
+    background: linear-gradient(135deg, var(--surface) 0%, rgba(255,255,255,.02) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 36px 40px;
+    margin-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  /* top accent bar */
+  .bloque-hero::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--{{ c }}), transparent);
+  }
+  /* background glow */
+  .bloque-hero::after {
+    content: ''; position: absolute;
+    top: -60px; right: -60px;
+    width: 260px; height: 260px; border-radius: 50%;
+    background: radial-gradient(circle, var(--{{ c }}-lt), transparent 70%);
+    pointer-events: none;
+  }
+
+  .bloque-hero-top {
+    display: flex; align-items: flex-start; gap: 20px; margin-bottom: 20px;
+    position: relative; z-index: 1;
+  }
+  .bloque-big-icon {
+    width: 64px; height: 64px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.9rem; flex-shrink: 0;
+    background: var(--{{ c }}-lt);
+    border: 1px solid rgba(255,255,255,.07);
+  }
+  .bloque-meta { flex: 1; }
+  .bloque-eyebrow {
+    font-size: .72rem; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--{{ c }}); margin-bottom: 6px;
+  }
+  .bloque-hero h1 { font-size: 1.9rem; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+  .bloque-desc {
+    color: var(--muted); font-size: .95rem; line-height: 1.68;
+    margin-bottom: 24px; position: relative; z-index: 1;
+  }
+
+  /* ── CONCEPTOS CLAVE ──────────────────────────────────────── */
+  .conceptos {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding-top: 20px; border-top: 1px solid var(--border);
+    position: relative; z-index: 1;
+  }
+  .conceptos-label {
+    font-size: .75rem; font-weight: 600; color: var(--muted);
+    margin-right: 4px; white-space: nowrap;
+  }
+
+  /* wrapper keeps positioning context */
+  .concepto-wrap { position: relative; display: inline-block; }
+
+  .concepto-tag {
+    padding: 6px 14px; border-radius: 20px;
+    font-size: .78rem; font-weight: 500;
+    border: 1px solid rgba(255,255,255,.1);
+    color: var(--muted); background: rgba(255,255,255,.05);
+    cursor: pointer; transition: all .15s;
+    display: inline-flex; align-items: center; gap: 5px;
+    user-select: none;
+  }
+  .concepto-tag .ci { font-size: .65rem; opacity: .5; transition: opacity .15s; }
+  .concepto-tag:hover { background: var(--{{ c }}-lt); border-color: var(--{{ c }}); color: var(--{{ c }}); }
+  .concepto-tag:hover .ci { opacity: 1; }
+  .concepto-tag.active { background: var(--{{ c }}-lt); border-color: var(--{{ c }}); color: var(--{{ c }}); }
+  .concepto-tag.active .ci { content: '✕'; opacity: 1; }
+
+  /* ── TOOLTIP POPUP — smart positioning ─────────────────── */
+  .concepto-popup {
+    display: none;
+    position: absolute;
+    left: 0;
+    z-index: 500;
+    background: #1e1e36;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 14px;
+    padding: 16px 18px;
+    width: 270px;
+    box-shadow: 0 8px 40px rgba(0,0,0,.6);
+    animation: popIn .18s cubic-bezier(.34,1.4,.64,1);
+  }
+  /* default: appear ABOVE the tag */
+  .concepto-popup.pos-above {
+    bottom: calc(100% + 10px);
+    top: auto;
+  }
+  .concepto-popup.pos-above::after {
+    content: ''; position: absolute;
+    bottom: -6px; left: 18px;
+    width: 10px; height: 10px;
+    background: #1e1e36;
+    border-right: 1px solid rgba(255,255,255,.12);
+    border-bottom: 1px solid rgba(255,255,255,.12);
+    transform: rotate(45deg);
+  }
+  /* appear BELOW the tag */
+  .concepto-popup.pos-below {
+    top: calc(100% + 10px);
+    bottom: auto;
+  }
+  .concepto-popup.pos-below::after {
+    content: ''; position: absolute;
+    top: -6px; left: 18px;
+    width: 10px; height: 10px;
+    background: #1e1e36;
+    border-left: 1px solid rgba(255,255,255,.12);
+    border-top: 1px solid rgba(255,255,255,.12);
+    transform: rotate(45deg);
+  }
+  /* right-align popup when near right edge */
+  .concepto-popup.align-right { left: auto; right: 0; }
+  .concepto-popup.align-right.pos-above::after { left: auto; right: 18px; }
+  .concepto-popup.align-right.pos-below::after { left: auto; right: 18px; }
+
+  .concepto-wrap.show .concepto-popup { display: block; }
+
+  .cp-title {
+    font-size: .82rem; font-weight: 700; color: var(--{{ c }});
+    margin-bottom: 7px; display: flex; align-items: center; gap: 6px;
+  }
+  .cp-body  { font-size: .82rem; color: var(--muted); line-height: 1.56; }
+  .cp-uso {
+    margin-top: 10px; padding: 7px 10px;
+    background: rgba(0,0,0,.3); border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .73rem; color: #79c0ff; white-space: pre-wrap;
+  }
+
+  @keyframes popIn {
+    from { opacity:0; transform: scale(.94) translateY(4px); }
+    to   { opacity:1; transform: scale(1)  translateY(0); }
+  }
+
+  /* ── EJERCICIOS ─────────────────────────────────────────── */
+  .ejercicios-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .ejercicios-header h2 { font-size: 1.15rem; color: var(--text); }
+
+  .ejercicio-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 14px; overflow: hidden;
+    text-decoration: none; color: inherit; display: block;
+    transition: box-shadow .2s, transform .2s, border-color .2s;
+  }
+  .ejercicio-card:hover {
+    box-shadow: 0 4px 24px rgba(0,0,0,.4);
+    transform: translateY(-2px);
+    border-color: rgba(255,255,255,.15);
+  }
+  .ejercicio-card-inner {
+    display: flex; align-items: center; gap: 20px; padding: 20px 26px;
+  }
+  .ej-num {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .9rem; flex-shrink: 0;
+    background: rgba(255,255,255,.05); color: var(--muted);
+    border: 1px solid rgba(255,255,255,.08);
+  }
+  .ej-body { flex: 1; }
+  .ej-body h3 { font-size: .92rem; color: var(--text); margin-bottom: 4px; }
+  .ej-body p  { font-size: .82rem; color: var(--muted); line-height: 1.5; }
+  .ej-right   { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .ej-arrow   { color: var(--muted); font-size: .9rem; transition: transform .2s, color .2s; }
+  .ejercicio-card:hover .ej-arrow { transform: translateX(4px); color: var(--text); }
+
+  .ej-code-peek {
+    background: rgba(0,0,0,.3); border-top: 1px solid rgba(255,255,255,.05);
+    padding: 10px 26px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .73rem; color: rgba(121,192,255,.6);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* bloque nav */
+  .bloque-nav {
+    display: flex; justify-content: space-between;
+    margin-top: 52px; padding-top: 28px;
+    border-top: 1px solid var(--border);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="breadcrumb">
+  <a href="/">Inicio</a>
+  <span class="sep">/</span>
+  <span>Bloque {{ bloque.id }} — {{ bloque.titulo }}</span>
+</div>
+
+<!-- ── HERO ───────────────────────────────────────────────────────── -->
+<div class="bloque-hero">
+  <div class="bloque-hero-top">
+    <div class="bloque-big-icon">{{ bloque.icono }}</div>
+    <div class="bloque-meta">
+      <div class="bloque-eyebrow">Bloque {{ bloque.id }}</div>
+      <h1>{{ bloque.titulo }}</h1>
+    </div>
+  </div>
+  <p class="bloque-desc">{{ bloque.introduccion }}</p>
+
+  <!-- CONCEPTOS CLAVE -->
+  <div class="conceptos">
+    <span class="conceptos-label">Conceptos clave:</span>
+    {% for concepto in bloque.conceptos %}
+    <div class="concepto-wrap" id="cw-{{ loop.index }}">
+      <span class="concepto-tag" onclick="toggleConcepto('cw-{{ loop.index }}', '{{ concepto | replace("'","\\x27") }}', {{ loop.index }})">
+        {{ concepto }}<span class="ci">ℹ</span>
+      </span>
+      <div class="concepto-popup" id="cp-{{ loop.index }}">
+        <div class="cp-title" id="cpt-{{ loop.index }}">…</div>
+        <div class="cp-body"  id="cpb-{{ loop.index }}"></div>
+        <div class="cp-uso"   id="cpu-{{ loop.index }}"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ── EJERCICIOS ─────────────────────────────────────────────────── -->
+<div class="ejercicios-header">
+  <h2>Ejercicios <span style="color:var(--muted);font-weight:400">({{ bloque.ejercicios | length }})</span></h2>
+</div>
+
+{% for ej in bloque.ejercicios %}
+<a href="/bloque/{{ bloque.id }}/ejercicio/{{ ej.num }}" class="ejercicio-card">
+  <div class="ejercicio-card-inner">
+    <div class="ej-num">{{ ej.num }}</div>
+    <div class="ej-body">
+      <h3>{{ ej.titulo }}</h3>
+      <p>{{ ej.descripcion }}</p>
+    </div>
+    <div class="ej-right">
+      <span class="badge badge-{{ ej.nivel }}">{{ ej.nivel }}</span>
+      <span class="ej-arrow">→</span>
+    </div>
+  </div>
+  <div class="ej-code-peek">{{ ej.codigo.split('\n')[0] }}…</div>
+</a>
+{% endfor %}
+
+<div class="bloque-nav">
+  {% if bloque.id > 0 %}
+  <a href="/bloque/{{ bloque.id - 1 }}" class="btn btn-ghost">← Bloque {{ bloque.id - 1 }}</a>
+  {% else %}
+  <span></span>
+  {% endif %}
+  {% if bloque.id < 19 %}
+  <a href="/bloque/{{ bloque.id + 1 }}" class="btn btn-dark">Bloque {{ bloque.id + 1 }} →</a>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const DEFS = {
+  "Clase":           { icon:"🏛️", def:"Plantilla o molde que define los atributos y métodos que tendrán los objetos creados a partir de ella.", uso:"class MiClase:\n    pass" },
+  "Objeto":          { icon:"🔵", def:"Instancia concreta de una clase. El elemento real creado a partir del molde.", uso:"obj = MiClase()" },
+  "Instancia":       { icon:"⚡", def:"Cada objeto individual creado a partir de una clase. Cada una tiene su propio estado.", uso:"p = Persona('Ana', 25)" },
+  "Atributos":       { icon:"📌", def:"Variables que pertenecen a un objeto y almacenan su estado o datos internos.", uso:"self.nombre = nombre" },
+  "Métodos":         { icon:"⚙️", def:"Funciones definidas dentro de una clase que describen el comportamiento del objeto.", uso:"def saludar(self):\n    print(self.nombre)" },
+  "__init__":        { icon:"🏗️", def:"Constructor de Python. Se ejecuta automáticamente al crear un objeto.", uso:"def __init__(self, n):\n    self.n = n" },
+  "self":            { icon:"🔗", def:"Referencia al objeto actual dentro de los métodos. Siempre es el primer parámetro.", uso:"def mostrar(self):\n    print(self.x)" },
+  "@classmethod":    { icon:"🏷️", def:"Decorador que convierte un método en método de clase. Recibe 'cls' en lugar de 'self'.", uso:"@classmethod\ndef desde_dict(cls, d):\n    return cls(d['n'])" },
+  "Validación":      { icon:"✅", def:"Verificar que los datos recibidos cumplen condiciones antes de aceptarlos.", uso:"if precio < 0:\n    raise ValueError(...)" },
+  "Atributos de instancia": { icon:"📦", def:"Atributos creados dentro de __init__ con self. Son únicos para cada objeto.", uso:"self.edad = edad" },
+  "int":             { icon:"🔢", def:"Tipo entero. Almacena números sin decimales.", uso:"edad = 25" },
+  "float":           { icon:"🔣", def:"Número de punto flotante (con decimales).", uso:"precio = 9.99" },
+  "str":             { icon:"📝", def:"Cadena de texto. Se encierra en comillas simples o dobles.", uso:'nombre = "Ana"' },
+  "bool":            { icon:"🔘", def:"Valor booleano: True o False.", uso:"activo = True" },
+  "list":            { icon:"📋", def:"Colección ordenada y mutable. Permite duplicados.", uso:"nums = [1, 2, 3]" },
+  "tuple":           { icon:"🔒", def:"Colección ordenada e inmutable. No se puede modificar.", uso:"punto = (10, 20)" },
+  "dict":            { icon:"📖", def:"Colección de pares clave-valor. Acceso eficiente por clave.", uso:'p = {"nombre": "Ana"}' },
+  "set":             { icon:"🔵", def:"Colección sin duplicados y desordenada.", uso:"nums = {1, 2, 3}" },
+  "Aritméticos":     { icon:"➕", def:"Operaciones matemáticas: +, -, *, /, //, %, **.", uso:"a + b\na ** b\na % b" },
+  "Comparación":     { icon:"⚖️", def:"Comparan valores y retornan bool: ==, !=, <, >, <=, >=.", uso:"if a == b: ..." },
+  "Lógicos":         { icon:"🧠", def:"Combinan condiciones: and, or, not.", uso:"if x > 0 and x < 10: ..." },
+  "Identidad (is)":  { icon:"🪞", def:"'is' compara si dos variables apuntan al mismo objeto en memoria.", uso:"a is b  # mismo objeto" },
+  "Precedencia":     { icon:"📐", def:"Orden de evaluación: ** > * / % // > + -. Paréntesis cambian el orden.", uso:"2 + 3 * 4  →  14" },
+  "input()":         { icon:"⌨️", def:"Captura texto del usuario. Siempre devuelve str.", uso:'nombre = input("Tu nombre: ")' },
+  "print()":         { icon:"🖨️", def:"Muestra valores en pantalla.", uso:'print("Hola", nombre)' },
+  "f-strings":       { icon:"✨", def:"Cadenas formateadas con variables incrustadas.", uso:'f"Hola {nombre}, tienes {edad} años"' },
+  "int()":           { icon:"🔄", def:"Convierte un valor a entero.", uso:"edad = int(input('Edad: '))" },
+  "float()":         { icon:"🔄", def:"Convierte un valor a decimal.", uso:"precio = float('9.99')" },
+  "Conversión de tipos": { icon:"🔀", def:"Transformar entre tipos: int(), float(), str(), bool().", uso:"num = int('42')" },
+  "if":              { icon:"↪️", def:"Ejecuta un bloque solo si la condición es verdadera.", uso:"if edad >= 18:\n    print('Adulto')" },
+  "elif":            { icon:"↩️", def:"Condición alternativa si el 'if' anterior fue falso.", uso:"elif edad >= 12:\n    print('Adolescente')" },
+  "else":            { icon:"↘️", def:"Bloque que se ejecuta si ninguna condición fue verdadera.", uso:"else:\n    print('Niño')" },
+  "Operadores lógicos": { icon:"🧩", def:"and, or, not. Combinan múltiples condiciones.", uso:"if a > 0 and b > 0: ..." },
+  "Ternario":        { icon:"⚡", def:"Condicional en una línea.", uso:"x = 'par' if n%2==0 else 'impar'" },
+  "while":           { icon:"🔁", def:"Repite mientras la condición sea verdadera.", uso:"while contador < 10:\n    contador += 1" },
+  "for":             { icon:"🔂", def:"Itera sobre cualquier secuencia.", uso:"for item in lista: ..." },
+  "range()":         { icon:"📏", def:"Genera secuencia de números.", uso:"range(1, 11)  # 1 al 10" },
+  "enumerate()":     { icon:"🔢", def:"Agrega contador automático al iterar.", uso:"for i, x in enumerate(lista): ..." },
+  "List comprehension": { icon:"✨", def:"Forma concisa de crear listas.", uso:"[x**2 for x in range(10) if x%2==0]" },
+  "break/continue":  { icon:"⏸️", def:"break detiene el bucle. continue salta a la siguiente iteración.", uso:"if x == 0: break" },
+  "def":             { icon:"📋", def:"Define una función.", uso:"def saludar(nombre): ..." },
+  "return":          { icon:"↩️", def:"Devuelve un valor desde la función.", uso:"return resultado" },
+  "*args":           { icon:"📦", def:"Recibe número variable de argumentos posicionales como tupla.", uso:"def suma(*nums):\n    return sum(nums)" },
+  "**kwargs":        { icon:"📦", def:"Recibe argumentos con nombre como diccionario.", uso:"def info(**datos):\n    print(datos)" },
+  "Recursividad":    { icon:"🌀", def:"Función que se llama a sí misma. Necesita un caso base.", uso:"def factorial(n):\n    if n==0: return 1\n    return n * factorial(n-1)" },
+  "Parámetros por defecto": { icon:"🎯", def:"Valores predeterminados si no se pasa ese argumento.", uso:"def saludar(n='Usuario'): ..." },
+  "append()":        { icon:"➕", def:"Agrega un elemento al final de la lista.", uso:"lista.append('nuevo')" },
+  "extend()":        { icon:"📎", def:"Agrega todos los elementos de otro iterable.", uso:"lista.extend([4, 5, 6])" },
+  "remove()":        { icon:"➖", def:"Elimina la primera ocurrencia del valor.", uso:"lista.remove('elemento')" },
+  "Slicing":         { icon:"✂️", def:"Extrae parte de una lista con [inicio:fin:paso].", uso:"lista[1:4]  # elementos 1,2,3" },
+  "Referencia vs Copia": { icon:"🪞", def:"Referencia → mismo objeto. Copia → objeto nuevo independiente.", uso:"copia = lista.copy()" },
+  "sort()":          { icon:"🔤", def:"Ordena la lista en su lugar.", uso:"lista.sort()" },
+  "Inmutabilidad":   { icon:"🔒", def:"Una vez creada la tupla, no se puede modificar.", uso:"t = (1, 2, 3)" },
+  "Unpacking":       { icon:"📦", def:"Asignar elementos de un iterable a múltiples variables.", uso:"x, y, z = (10, 20, 30)" },
+  "Tupla de un elemento": { icon:"1️⃣", def:"Requiere coma final para crear tupla de un solo elemento.", uso:"t = (42,)  # coma necesaria" },
+  "Coordenadas":     { icon:"📍", def:"Tuplas perfectas para representar puntos con coordenadas.", uso:"punto = (3, 4)" },
+  "Namedtuple":      { icon:"🏷️", def:"Tupla con campos con nombre, más legible.", uso:"from collections import namedtuple\nPoint = namedtuple('Point', ['x','y'])" },
+  "Clave-Valor":     { icon:"🗝️", def:"Estructura donde cada elemento tiene clave única y valor asociado.", uso:'{"nombre": "Ana", "edad": 25}' },
+  "get()":           { icon:"🔍", def:"Obtiene valor por clave. Si no existe, retorna None o valor por defecto.", uso:'d.get("email", "N/A")' },
+  "keys()":          { icon:"🔑", def:"Retorna todas las claves del diccionario.", uso:"for k in d.keys(): ..." },
+  "values()":        { icon:"📋", def:"Retorna todos los valores del diccionario.", uso:"for v in d.values(): ..." },
+  "items()":         { icon:"🔄", def:"Retorna pares (clave, valor).", uso:"for k, v in d.items(): ..." },
+  "Unicidad":        { icon:"☝️", def:"Los sets no permiten elementos duplicados.", uso:"set([1,1,2,2])  # → {1, 2}" },
+  "union()":         { icon:"∪", def:"Combina todos los elementos de ambos conjuntos.", uso:"A | B" },
+  "intersection()":  { icon:"∩", def:"Retorna solo elementos que están en ambos.", uso:"A & B" },
+  "difference()":    { icon:"∖", def:"Elementos que están en A pero no en B.", uso:"A - B" },
+  "Eliminar duplicados": { icon:"🧹", def:"Pasar lista por set() elimina duplicados automáticamente.", uso:"list(set([1,2,2,3]))" },
+  "try/except":      { icon:"🛡️", def:"Maneja errores: código riesgoso en try, manejo en except.", uso:"try:\n    x=int(s)\nexcept ValueError:\n    print('Error')" },
+  "ValueError":      { icon:"❗", def:"Error al convertir valor de tipo incorrecto.", uso:"except ValueError: ..." },
+  "IndexError":      { icon:"📍", def:"Error al acceder a índice inexistente en lista.", uso:"except IndexError: ..." },
+  "ZeroDivisionError": { icon:"➗", def:"Error al dividir por cero.", uso:"except ZeroDivisionError: ..." },
+  "finally":         { icon:"🏁", def:"Bloque que siempre se ejecuta, haya o no error.", uso:"finally:\n    archivo.close()" },
+  "raise":           { icon:"🚀", def:"Lanza una excepción manualmente.", uso:"raise ValueError('Precio negativo')" },
+  "@decorator":      { icon:"🎨", def:"Función que envuelve a otra para extender su comportamiento.", uso:"@mi_decorador\ndef funcion(): ..." },
+  "wraps":           { icon:"📎", def:"Preserva nombre y docstring de la función original.", uso:"from functools import wraps\n@wraps(func)" },
+  "Closure":         { icon:"🔐", def:"Función que recuerda variables del ámbito donde fue creada.", uso:"def externo():\n    x=10\n    def interno(): return x\n    return interno" },
+  "Funciones de orden superior": { icon:"🚀", def:"Funciones que reciben o retornan otras funciones.", uso:"map(lambda x: x*2, lista)" },
+  "Logging":         { icon:"📝", def:"Registrar eventos durante ejecución para depuración.", uso:"@log_decorator\ndef suma(a,b): ..." },
+  "Unpacking básico": { icon:"📦", def:"Asigna elementos de iterable a variables individuales.", uso:"a, b, c = [1, 2, 3]" },
+  "*args en asignación": { icon:"⭐", def:"* captura el 'resto' de elementos en una lista.", uso:"primero, *resto = [1,2,3,4]" },
+  "Combinar dicts":  { icon:"🔀", def:"Con ** se fusionan diccionarios en uno nuevo.", uso:"c = {**dict_a, **dict_b}" },
+  "Swap":            { icon:"🔄", def:"Intercambiar valores en una sola línea sin variable temporal.", uso:"a, b = b, a" },
+  "map()":           { icon:"🗺️", def:"Aplica función a cada elemento de un iterable.", uso:"list(map(lambda x: x*2, [1,2,3]))" },
+  "filter()":        { icon:"🔽", def:"Filtra elementos que cumplen una condición.", uso:"list(filter(lambda x: x>0, lista))" },
+  "reduce()":        { icon:"📉", def:"Acumula elementos aplicando función de dos argumentos.", uso:"from functools import reduce\nreduce(lambda a,b: a*b, [1,2,3])" },
+  "lambda":          { icon:"λ", def:"Función anónima de una sola expresión.", uso:"cuadrado = lambda x: x**2" },
+  "Programación funcional": { icon:"💡", def:"Paradigma con funciones puras sin efectos secundarios.", uso:"map(), filter(), reduce()" },
+  "open()":          { icon:"📂", def:"Abre un archivo. Modo: 'r' lectura, 'w' escritura, 'a' añadir.", uso:"open('archivo.txt', 'r')" },
+  "read()/write()":  { icon:"✍️", def:"read() lee contenido completo. write() escribe cadena.", uso:"f.read()  /  f.write('texto')" },
+  "with statement":  { icon:"🛡️", def:"Gestiona recursos automáticamente. Cierra aunque haya error.", uso:"with open('f.txt') as f:\n    f.read()" },
+  "json.dumps()":    { icon:"📤", def:"Convierte objeto Python a string JSON.", uso:"json.dumps({'a': 1})" },
+  "json.loads()":    { icon:"📥", def:"Convierte string JSON a objeto Python.", uso:"json.loads('{\"a\": 1}')" },
+  "Modos r/w/a":     { icon:"📁", def:"'r'=leer, 'w'=escribir, 'a'=añadir, 'rb'/'wb'=binario.", uso:"open('f.txt', 'a')" },
+  "Herencia múltiple": { icon:"🌳", def:"Una clase puede heredar de varias clases en Python.", uso:"class MiClase(Base1, Base2): ..." },
+  "Mixin pattern":   { icon:"🧬", def:"Clase que provee métodos para reutilizar vía herencia múltiple.", uso:"class Exportable(ExportMixin, Base): ..." },
+  "PromedioMixin":   { icon:"📊", def:"Mixin que agrega capacidad de calcular promedios.", uso:"class Estudiante(PromedioMixin): ..." },
+  "ValidaciónMixin": { icon:"✅", def:"Mixin que agrega métodos de validación.", uso:"class Usuario(ValidacionMixin): ..." },
+  "ExportarMixin":   { icon:"💾", def:"Mixin que agrega capacidad de exportar a JSON/CSV.", uso:"class Producto(ExportarMixin): ..." },
+  // Bloque 18 — Principios avanzados
+  "Abstracción":     { icon:"🎭", def:"Mostrar lo esencial y ocultar la complejidad interna. El usuario usa el objeto sin saber cómo funciona por dentro.", uso:"calc.sumar(5, 3)  # no importa cómo suma" },
+  "Encapsulamiento": { icon:"🔐", def:"Proteger datos controlando el acceso. Atributos privados (doble guion __) solo accesibles mediante métodos.", uso:"self.__saldo = 0\ndef ver_saldo(self): return self.__saldo" },
+  "Herencia":        { icon:"🌳", def:"Una clase hija hereda atributos y métodos de la clase padre, reutilizando código. Se extiende con class Hija(Padre).", uso:"class Cliente(Persona):\n    super().__init__(nombre)" },
+  "Polimorfismo":    { icon:"🦋", def:"Objetos distintos responden al mismo mensaje de formas diferentes. El mismo método, comportamiento diferente según la clase.", uso:"for a in [Perro(), Gato()]:\n    a.sonido()  # diferente resultado" },
+  "@property":       { icon:"🏷️", def:"Convierte un método en atributo. Permite getter/setter con validación manteniendo sintaxis limpia.", uso:"@property\ndef precio(self): return self.__precio\n@precio.setter\ndef precio(self, v): ..." },
+  "ABC":             { icon:"📋", def:"Abstract Base Class. Clase que no puede instanciarse directamente. Obliga a las subclases a implementar sus métodos abstractos.", uso:"from abc import ABC, abstractmethod\nclass Figura(ABC):\n    @abstractmethod\n    def area(self): pass" },
+  "super()":         { icon:"⬆️", def:"Llama al método de la clase padre desde la clase hija. Permite extender comportamiento sin reemplazarlo.", uso:"class Cliente(Persona):\n    def __init__(self, n, e):\n        super().__init__(n)  # llama al padre" },
+  // Bloque 19 — Relaciones UML
+  "Asociación":      { icon:"🔗", def:"Una clase USA otra de forma temporal. La clase B se pasa como argumento pero no la posee.", uso:"def presentar(self, depto):\n    depto.listar()  # usa Depto sin poseerlo" },
+  "Agregación":      { icon:"🧺", def:"Una clase CONTIENE objetos externos que pueden existir independientemente. Si el contenedor se elimina, los objetos siguen existiendo.", uso:"self.miembros = []\ndef agregar(self, persona):\n    self.miembros.append(persona)" },
+  "Composición":     { icon:"🏗️", def:"Una clase CREA y posee sus objetos internos. Si el contenedor se elimina, los objetos también. Relación más fuerte que agregación.", uso:"def agregar(self, prod, cant):\n    self.detalles.append(DetalleVenta(prod, cant))" },
+  "Herencia UML":    { icon:"🌿", def:"ES-UN. La clase hija especializa la clase padre. Representa la relación más fuerte: Empleado ES-UNA Persona.", uso:"class Empleado(Persona):\n    def __init__(self, n, salario):\n        super().__init__(n)" },
+  "Interfaz/ABC":    { icon:"📜", def:"Contrato que obliga a implementar ciertos métodos. En Python se modela con ABC y @abstractmethod. Garantiza consistencia.", uso:"class ICrud(ABC):\n    @abstractmethod\n    def crear(self): pass" },
+  "MRO":             { icon:"🗺️", def:"Method Resolution Order — el orden en que Python busca métodos en la jerarquía de clases. Sigue el algoritmo C3 de izquierda a derecha.", uso:"class C(A, B): pass\n# Busca en C → A → B → object" },
+};
+
+function toggleConcepto(wrapId, concepto, idx) {
+  const wrap    = document.getElementById(wrapId);
+  const popup   = document.getElementById('cp-' + idx);
+  const isOpen  = wrap.classList.contains('show');
+
+  // cerrar todos
+  document.querySelectorAll('.concepto-wrap').forEach(w => {
+    w.classList.remove('show');
+    w.querySelector('.concepto-tag').classList.remove('active');
+  });
+
+  if (!isOpen) {
+    // poblar contenido
+    const def = DEFS[concepto];
+    if (def) {
+      document.getElementById('cpt-' + idx).textContent = def.icon + '  ' + concepto;
+      document.getElementById('cpb-' + idx).textContent = def.def;
+      const usoEl = document.getElementById('cpu-' + idx);
+      if (def.uso) { usoEl.textContent = def.uso; usoEl.style.display = 'block'; }
+      else          { usoEl.style.display = 'none'; }
+    } else {
+      document.getElementById('cpt-' + idx).textContent = '📌  ' + concepto;
+      document.getElementById('cpb-' + idx).textContent = 'Concepto clave del bloque.';
+      document.getElementById('cpu-' + idx).style.display = 'none';
+    }
+
+    // smart positioning: check if popup fits above or below
+    popup.className = 'concepto-popup';  // reset classes
+
+    // temporarily show offscreen to measure
+    popup.style.visibility = 'hidden';
+    popup.style.display = 'block';
+    const wrapRect  = wrap.getBoundingClientRect();
+    const popH      = popup.offsetHeight;
+    popup.style.display = '';
+    popup.style.visibility = '';
+
+    const spaceAbove = wrapRect.top;
+    const spaceBelow = window.innerHeight - wrapRect.bottom;
+
+    if (spaceAbove >= popH + 20 || spaceAbove > spaceBelow) {
+      popup.classList.add('pos-above');
+    } else {
+      popup.classList.add('pos-below');
+    }
+
+    // align right if near right edge
+    const wrapRight = window.innerWidth - wrapRect.right;
+    if (wrapRight < 280) popup.classList.add('align-right');
+
+    wrap.classList.add('show');
+    wrap.querySelector('.concepto-tag').classList.add('active');
+  }
+}
+
+// close on outside click
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.concepto-wrap')) {
+    document.querySelectorAll('.concepto-wrap').forEach(w => {
+      w.classList.remove('show');
+      const t = w.querySelector('.concepto-tag');
+      if (t) t.classList.remove('active');
+    });
+  }
+});
+</script>
+{% endblock %}
